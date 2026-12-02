@@ -175,11 +175,20 @@ class Monitor:
             len(candidates), skipped_noprice, skipped_unavail, skipped_junk, skipped_dedupe,
         )
 
-        # Sort by Haul price desc so higher-value items get Keepa lookups first.
+        # Sort by Haul price desc, then shuffle the top pool so each cycle
+        # spends the limited Keepa token budget on a different slice.
         candidates.sort(key=lambda x: x.price or 0, reverse=True)
+        pool_size = max(20, int(len(candidates) * 0.8))
+        pool = candidates[:pool_size]
+        random.shuffle(pool)
+        candidates = pool
 
-        # Enrich.
+        # Enrich (cache first, then up to MAX_NEW_KEEPA_LOOKUPS new ASINs).
         asins = [c.asin for c in candidates]
+        logger.info(
+            "Keepa budget: %d new lookups/cycle (token rate takes priority), candidates=%d",
+            getattr(self.s, "max_new_keepa_lookups", 8), len(candidates),
+        )
         products = self._enrich_batch(asins)
         logger.info("Keepa enriched: %d/%d products found", len(products), len(asins))
         if self._stop:

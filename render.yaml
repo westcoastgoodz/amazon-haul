@@ -37,7 +37,7 @@ services:
       - key: KEEPA_BATCH_SIZE
         value: "40"
       - key: MAX_NEW_KEEPA_LOOKUPS
-        value: "60"
+        value: "8"
       - key: KEEPA_CACHE_DAYS
         value: "7"
       - key: ROUTE_MODE
@@ -59,7 +59,7 @@ services:
       - key: MIN_ORIGINAL_PRICE
         value: "5"
       - key: MIN_HAUL_PRICE
-        value: "1"
+        value: "3"
       - key: MAX_HAUL_PRICE
         value: "50"
       - key: MIN_SAVINGS
