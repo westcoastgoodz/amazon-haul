@@ -202,6 +202,19 @@ class KeepaClient:
         products = self.get_products([asin], stats_days=stats_days)
         return products[0] if products else None
 
+    def get_token_status(self) -> dict:
+        """Return the account's token rate/balance (free? /token endpoint)."""
+        try:
+            data = self._request("/token", {"key": self.api_key}, retries=1)
+            return {
+                "refill_rate": int(data.get("refillRate") or 0),
+                "tokens_left": int(data.get("tokensLeft") or 0),
+                "refill_in_ms": int(data.get("refillIn") or 0),
+            }
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Could not read Keepa token status: %s", exc)
+            return {}
+
     def _request(self, path: str, params: dict, retries: int = 3) -> dict:
         url = BASE_URL + path
         for attempt in range(retries + 1):

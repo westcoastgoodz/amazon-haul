@@ -851,6 +851,22 @@ def force_scan():
     return RedirectResponse("/", status_code=303)
 
 
+@app.get("/debug-token")
+def debug_token():
+    """Show the configured Keepa key's token rate/balance."""
+    import json as _json
+    from keepa_client import KeepaClient
+    s = load_settings()
+    if not s.keepa_api_key:
+        return PlainTextResponse("KEEPA_API_KEY is not set")
+    kc = KeepaClient(s.keepa_api_key, s.keepa_domain)
+    try:
+        status = kc.get_token_status()
+    finally:
+        kc.close()
+    return PlainTextResponse(_json.dumps(status, indent=2))
+
+
 @app.get("/health")
 def health():
     return PlainTextResponse("ok")

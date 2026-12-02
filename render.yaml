@@ -37,7 +37,7 @@ services:
       - key: KEEPA_BATCH_SIZE
         value: "40"
       - key: MAX_NEW_KEEPA_LOOKUPS
-        value: "8"
+        value: "200"
       - key: KEEPA_CACHE_DAYS
         value: "7"
       - key: ROUTE_MODE

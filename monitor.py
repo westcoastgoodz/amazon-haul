@@ -70,7 +70,24 @@ class Monitor:
             return False
         return True
 
-    def _enrich_batch(self, asins: list[str]) -> dict[str, dict]:
+    def _keepa_budget(self) -> int:
+        """Adapt the number of new Keepa lookups to the key's actual token rate."""
+        status = self.keepa.get_token_status()
+        rate = int(status.get("refill_rate") or 0)
+        left = int(status.get("tokens_left") or 0)
+        cycle_min = max(1, int(getattr(self.s, "poll_interval_sec", 600) // 60))
+        if rate > 0:
+            adaptive = int(rate * cycle_min * 0.8)
+        else:
+            adaptive = max(4, left // 2)
+        budget = min(int(getattr(self.s, "max_new_keepa_lookups", 200) or 200), max(4, adaptive))
+        logger.info(
+            "Keepa budget: rate=%s tok/min, left=%s, cycle=%s min -> %s new lookups",
+            rate, left, cycle_min, budget,
+        )
+        return budget
+
+    def _enrich_batch(self, asins: list[str], budget: int | None = None) -> dict[str, dict]:
         """Return {asin: compact product}, using cache first."""
         result: dict[str, dict] = {}
         missing: list[str] = []
@@ -81,8 +98,9 @@ class Monitor:
             else:
                 missing.append(asin)
 
-        # Budget new Keepa lookups.
-        budget = self.s.max_new_keepa_lookups
+        # Budget new Keepa lookups (adaptive unless caller overrides).
+        if budget is None:
+            budget = self._keepa_budget()
         to_fetch = missing[:budget]
         if missing and len(missing) > budget:
             logger.info(
@@ -189,7 +207,8 @@ class Monitor:
             "Keepa budget: %d new lookups/cycle (token rate takes priority), candidates=%d",
             getattr(self.s, "max_new_keepa_lookups", 8), len(candidates),
         )
-        products = self._enrich_batch(asins)
+        budget = self._keepa_budget()
+        products = self._enrich_batch(asins, budget=budget)
         logger.info("Keepa enriched: %d/%d products found", len(products), len(asins))
         if self._stop:
             return 0
