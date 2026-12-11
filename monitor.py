@@ -101,6 +101,10 @@ class Monitor:
         # Budget new Keepa lookups (adaptive unless caller overrides).
         if budget is None:
             budget = self._keepa_budget()
+        # Watchlist ASINs are few and explicitly requested - always enrich them first.
+        watchlist = set(getattr(self.s, "watchlist_asins", []) or [])
+        if watchlist:
+            missing.sort(key=lambda a: 0 if a in watchlist else 1)
         to_fetch = missing[:budget]
         if missing and len(missing) > budget:
             logger.info(
